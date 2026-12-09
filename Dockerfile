@@ -8,7 +8,7 @@ WORKDIR /src
 # RUN hugo mod get ./...
 
 COPY . .
-RUN hugo --minify
+RUN hugo -s site --config site/config/hugo.toml --minify
 
 FROM nginx:1.27-alpine
 COPY --from=builder /src/public /usr/share/nginx/html
