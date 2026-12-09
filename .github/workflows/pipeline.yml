@@ -1,38 +1,34 @@
-name: Go Web Pipeline to Aliyun ACR
+name: Build and Push Hugo Image
 
 on:
   push:
-    branches:
-      - master
-    tags:
-      - "v*"
+    branches: [ "hugo" ]
+    paths:
+      - "content/**"
+      - "layouts/**"
+      - "themes/**"
+      - "static/**"
+      - "hugo.*"
+      - "config/**"
+      - "go.mod"
+      - "go.sum"
+      - "hugo.lock"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/pipeline.yml"
   workflow_dispatch:
 
-env:
-  GO_VERSION: "1.23.x"
-  ACR_NAMESPACE: "webpager" # 替换为 ACR 命名空间
-  ACR_REPO: "webpager"               # 替换为 ACR 仓库名
-
 jobs:
-  test-build-push:
+  build-and-push:
     runs-on: ubuntu-latest
     permissions:
       contents: read
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: true
-
-      - name: Vet and test
-        run: |
-          go vet ./...
-          go test -race -v -count=1 ./...
+          submodules: recursive
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -40,7 +36,7 @@ jobs:
       - name: Login to Aliyun ACR
         uses: docker/login-action@v3
         with:
-          registry: ${{ secrets.ACR_REGISTRY }} # 例如: registry.cn-guangzhou.aliyuncs.com
+          registry: ${{ secrets.ACR_REGISTRY }}
           username: ${{ secrets.ACR_USERNAME }}
           password: ${{ secrets.ACR_PASSWORD }}
 
@@ -48,16 +44,16 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ secrets.ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/${{ env.ACR_REPO }}
+          images: ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/${{ secrets.ACR_REPO }}
           tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
             type=sha,prefix=sha-,format=short
-            type=semver,pattern={{version}}
-            type=raw,value=latest,enable=${{ github.ref_type == 'branch' && github.ref_name == 'master' }}
 
       - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: ./Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           provenance: false
