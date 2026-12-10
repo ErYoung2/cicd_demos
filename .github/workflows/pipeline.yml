@@ -14,6 +14,7 @@ on:
       - "go.sum"
       - "hugo.lock"
       - "Dockerfile"
+      - "nginx.conf"
       - ".dockerignore"
       - ".github/workflows/pipeline.yml"
   workflow_dispatch:
@@ -46,15 +47,33 @@ jobs:
         with:
           images: ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/${{ secrets.ACR_REPO }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=true
             type=sha,prefix=sha-,format=short
 
-      - name: Build and push image
+      - name: Build image for testing
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
-          push: true
+          platforms: linux/amd64
+          load: true
+          tags: hugo-test:ci
+
+      - name: Test built image
+        run: |
+          docker run -d --name hugo-test -p 18080:80 hugo-test:ci
+          trap "docker rm -f hugo-test" EXIT
+          sleep 2
+          curl -fsS http://127.0.0.1:18080/healthz
+          curl -fsS http://127.0.0.1:18080/ | grep -qi "<html"
+
+      - name: Build and push image to ACR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          outputs: type=image,push=true,oci-mediatypes=false
           tags: ${{ steps.meta.outputs.tags }}
           provenance: false
           sbom: false
