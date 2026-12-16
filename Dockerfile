@@ -1,7 +1,6 @@
 FROM hugomods/hugo:exts AS builder
 WORKDIR /src
 COPY . .
-RUN git status || ls -la
 RUN hugo mod get && hugo --minify
 
 FROM nginx:1.27-alpine

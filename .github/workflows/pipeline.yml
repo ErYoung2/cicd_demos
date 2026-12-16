@@ -59,13 +59,22 @@ jobs:
           load: true
           tags: hugo-test:ci
 
-      - name: Test built image
+      - name: Test built image and check version
         run: |
+          echo "=== Git Commit Version ==="
+          echo "Branch: ${GITHUB_REF_NAME}"
+          echo "Commit SHA: ${GITHUB_SHA}"
+          git log -1 --oneline
+
+          echo "=== Container & Hugo Version ==="
           docker run -d --name hugo-test -p 18080:80 hugo-test:ci
           trap "docker rm -f hugo-test" EXIT
           sleep 2
+
           curl -fsS http://127.0.0.1:18080/healthz
-          curl -fsS http://127.0.0.1:18080/ | grep -qi "<html"
+          HTML=$(curl -fsS http://127.0.0.1:18080/)
+          echo "$HTML" | grep -qi "<html"
+          echo "$HTML" | grep -i "generator" || true
 
       - name: Build and push image to ACR
         uses: docker/build-push-action@v6
