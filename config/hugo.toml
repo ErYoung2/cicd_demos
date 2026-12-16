@@ -1,3 +1,27 @@
 baseURL = "https://eryoung2.duckdns.org/"
 languageCode = "zh-cn"
-title = "My Blog"
+title = "表里山河 · 山西风物志"
+
+[module]
+  [[module.imports]]
+    path = "github.com/nunocoracao/blowfish/v2"
+
+[[menu.main]]
+  name = "三晋古建"
+  pageRef = "architecture"
+  weight = 10
+
+[[menu.main]]
+  name = "文博寻踪"
+  pageRef = "museums"
+  weight = 20
+
+[[menu.main]]
+  name = "晋味烟火"
+  pageRef = "food"
+  weight = 30
+
+[[menu.main]]
+  name = "寻访路线"
+  pageRef = "routes"
+  weight = 40
